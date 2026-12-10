@@ -182,6 +182,85 @@ class TestInbox:
         assert not verification.valid
 
 
+class TestInboxCache:
+    """One new message must not re-unseal and re-verify the whole inbox."""
+
+    def _count_unseals(self, monkeypatch):
+        import skcomms.mailbox as mb
+
+        calls = {"n": 0}
+        real = mb._unseal_at_rest
+
+        def counting(data, crypto):
+            calls["n"] += 1
+            return real(data, crypto)
+
+        monkeypatch.setattr(mb, "_unseal_at_rest", counting)
+        return calls
+
+    def test_second_read_reuses_results_and_new_file_is_the_only_unseal(
+        self, cluster_env, signing_patch, monkeypatch
+    ):
+        from skcomms.home import scaffold
+        from skcomms.mailbox import read_inbox, send_message
+
+        scaffold(agent="lumina")
+        send_message("lumina@chef.skworld.io", "one")
+        send_message("lumina@chef.skworld.io", "two")
+        calls = self._count_unseals(monkeypatch)
+
+        first = read_inbox(agent="lumina")
+        assert calls["n"] == 2
+        assert [e.body for e, _ in read_inbox(agent="lumina")] == [e.body for e, _ in first]
+        assert calls["n"] == 2  # all cached
+
+        send_message("lumina@chef.skworld.io", "three")
+        items = read_inbox(agent="lumina")
+        assert calls["n"] == 3  # only the new file
+        assert [e.body for e, _ in items] == ["one", "two", "three"]
+        assert all(v.valid for _, v in items)
+
+    def test_rewritten_file_is_read_again(self, cluster_env, signing_patch, monkeypatch):
+        import os
+
+        from skcomms.home import scaffold
+        from skcomms.mailbox import read_inbox, send_message
+
+        info = scaffold(agent="lumina")
+        send_message("lumina@chef.skworld.io", "same")
+        calls = self._count_unseals(monkeypatch)
+        read_inbox(agent="lumina")
+        path = next(Path(info["inbox"]).glob("*.json"))
+        st = path.stat()
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+        read_inbox(agent="lumina")
+        assert calls["n"] == 2
+
+    def test_sender_key_change_reverifies(self, cluster_env, signing_patch, monkeypatch):
+        from skcomms.home import scaffold
+        from skcomms.mailbox import read_inbox, send_message
+
+        scaffold(agent="lumina")
+        send_message("lumina@chef.skworld.io", "hi")
+        assert read_inbox(agent="lumina")[0][1].valid
+        _, other_pub = _gen_key("impostor <x@chef.skworld.io>")
+        monkeypatch.setattr("skcomms.mailbox._load_verifier_key", lambda fqid: other_pub)
+        assert not read_inbox(agent="lumina")[0][1].valid
+
+    def test_deleted_file_leaves_the_cache(self, cluster_env, signing_patch):
+        import skcomms.mailbox as mb
+        from skcomms.home import scaffold
+
+        info = scaffold(agent="lumina")
+        mb.send_message("lumina@chef.skworld.io", "bye")
+        mb.read_inbox(agent="lumina")
+        path = next(Path(info["inbox"]).glob("*.json"))
+        assert str(path) in mb._SEALED_CACHE
+        path.unlink()
+        assert mb.read_inbox(agent="lumina") == []
+        assert str(path) not in mb._SEALED_CACHE
+
+
 # ---------------------------------------------------------------------------
 # peers
 # ---------------------------------------------------------------------------

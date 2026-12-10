@@ -16,9 +16,11 @@ in-process keys.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -485,8 +487,24 @@ def send_message(
 # ---------------------------------------------------------------------------
 
 
+#: Per-file results of :func:`_read_sealed_dir`, so a poll that finds one new
+#: message does not unseal and verify every file again (each is a PGP decrypt
+#: plus a signature check). Keyed by path; an entry is reused only while the
+#: file's identity (mtime_ns, size, inode), the reader's key and the sender's
+#: verifier key are all unchanged, so a rewritten file, a key change or a
+#: rotated sender key is read again. Entries for files no longer in the
+#: directory are dropped on the next read of it.
+_SEALED_CACHE: dict[str, tuple[tuple, Optional[tuple[Envelope, VerificationResult]]]] = {}
+_SEALED_CACHE_LOCK = threading.Lock()
+
+
+def _key_tag(armor: Optional[str]) -> str:
+    """A non-secret tag for a key (sha256 of its armor), for cache keys only."""
+    return hashlib.sha256(armor.encode()).hexdigest() if armor else ""
+
+
 def _read_sealed_dir(
-    directory: Path, reader_crypto: Optional[EnvelopeCrypto]
+    directory: Path, reader_crypto: Optional[EnvelopeCrypto], reader_tag: str = ""
 ) -> list[tuple[Envelope, VerificationResult]]:
     """Read + verify all (possibly at-rest sealed) SignedEnvelopes in *directory*.
 
@@ -495,21 +513,63 @@ def _read_sealed_dir(
     its signature is verified against the sender's public key (loaded via
     :func:`_load_verifier_key`). Returns ``(envelope, verification)`` pairs
     sorted by file name (chronological).
+
+    Results are cached per file (see ``_SEALED_CACHE``) when *reader_tag*
+    names the reader's key; without one nothing is cached.
     """
     results: list[tuple[Envelope, VerificationResult]] = []
+    seen: set[str] = set()
     for path in sorted(directory.glob("*.json")):
+        key = str(path)
+        seen.add(key)
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        ident = (st.st_mtime_ns, st.st_size, st.st_ino, reader_tag)
+        cached = _SEALED_CACHE.get(key) if reader_tag else None
+        if cached is not None and cached[0][:4] == ident:
+            hit = cached[1]
+            if hit is None:
+                continue  # known unreadable, already logged
+            sender_tag = _key_tag(_load_verifier_key(hit[0].from_fqid))
+            if cached[0][4] == sender_tag:
+                results.append(hit)
+                continue
         try:
             signed = _unseal_at_rest(path.read_bytes(), reader_crypto)
         except Exception as exc:
             logger.warning("unparseable/undecryptable mailbox file %s: %s", path, exc)
+            if reader_tag:
+                with _SEALED_CACHE_LOCK:
+                    _SEALED_CACHE[key] = ((*ident, ""), None)
             continue
 
         verifier = EnvelopeVerifier()
         pub = _load_verifier_key(signed.envelope.from_fqid)
         if pub:
             verifier.add_key(signed.envelope.from_fqid, pub)
-        results.append((signed.envelope, verifier.verify(signed)))
+        item = (signed.envelope, verifier.verify(signed))
+        results.append(item)
+        if reader_tag:
+            with _SEALED_CACHE_LOCK:
+                _SEALED_CACHE[key] = ((*ident, _key_tag(pub)), item)
+
+    prefix = str(directory) + os.sep
+    with _SEALED_CACHE_LOCK:
+        for key in [k for k in _SEALED_CACHE if k.startswith(prefix) and k not in seen]:
+            del _SEALED_CACHE[key]
     return results
+
+
+def _reader_for(agent: Optional[str]) -> tuple[Optional[EnvelopeCrypto], str]:
+    """:func:`_reader_crypto_for` plus a cache tag for the reader's key."""
+    reader = agent or (resolve_self_identity(agent).get("agent") or "")
+    priv_armor = _load_private_armor(reader) if reader else None
+    if not priv_armor:
+        return None, ""
+    crypto = EnvelopeCrypto(private_key_armor=priv_armor, passphrase=resolve_key_passphrase())
+    return crypto, _key_tag(priv_armor)
 
 
 def _reader_crypto_for(agent: Optional[str]) -> Optional[EnvelopeCrypto]:
@@ -520,12 +580,7 @@ def _reader_crypto_for(agent: Optional[str]) -> Optional[EnvelopeCrypto]:
     does when *agent* is None. Returns ``None`` when no key is found (a
     sealed file then reports honestly as undecryptable).
     """
-    reader = agent or (resolve_self_identity(agent).get("agent") or "")
-    priv_armor = _load_private_armor(reader) if reader else None
-    if not priv_armor:
-        return None
-    passphrase = resolve_key_passphrase()
-    return EnvelopeCrypto(private_key_armor=priv_armor, passphrase=passphrase)
+    return _reader_for(agent)[0]
 
 
 def read_inbox(agent: Optional[str] = None) -> list[tuple[Envelope, VerificationResult]]:
@@ -538,7 +593,7 @@ def read_inbox(agent: Optional[str] = None) -> list[tuple[Envelope, Verification
         List of ``(Envelope, VerificationResult)`` tuples, chronological.
     """
     tree = scaffold(agent=agent)
-    return _read_sealed_dir(tree["inbox"], _reader_crypto_for(agent))
+    return _read_sealed_dir(tree["inbox"], *_reader_for(agent))
 
 
 def read_outbox(agent: Optional[str] = None) -> list[tuple[Envelope, VerificationResult]]:
@@ -555,7 +610,7 @@ def read_outbox(agent: Optional[str] = None) -> list[tuple[Envelope, Verificatio
         List of ``(Envelope, VerificationResult)`` tuples, chronological.
     """
     tree = scaffold(agent=agent)
-    return _read_sealed_dir(tree["outbox"], _reader_crypto_for(agent))
+    return _read_sealed_dir(tree["outbox"], *_reader_for(agent))
 
 
 # ---------------------------------------------------------------------------
