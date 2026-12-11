@@ -1,0 +1,2 @@
+### Changed
+- `read_inbox` and `read_outbox` cache each file's unseal and signature check, keyed by the file's mtime, size and inode, the reader's key and the sender's verifier key. A poll that finds one new message now does one PGP decrypt and one verify instead of one per file in the mailbox. A rewritten file, a reader key change or a sender key rotation is read again, an unreadable file is logged once, and entries for deleted files are dropped.
