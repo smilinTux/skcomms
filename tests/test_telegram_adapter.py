@@ -23,7 +23,7 @@ Coverage:
   - send() routes to Telethon send_file (FILE with bytes)
   - send() raises AdapterSendError on Telethon failure
   - send() with no client and no token raises AdapterSendError
-  - DR-Chiro chat id (-5134021983) is the bound chat in room config
+  - client-group chat id (-1000000000000) is the bound chat in room config
   - identity binding: resolve / bind round-trip (in-memory store)
   - capabilities() flags
   - set_presence() is a no-op stub (does not raise)
@@ -81,7 +81,7 @@ class FakeUser:
 class FakeChat:
     """Minimal stand-in for telethon.types.Chat / Channel."""
 
-    def __init__(self, chat_id: int = -5134021983, title: str = "DR Chiro") -> None:
+    def __init__(self, chat_id: int = -1000000000000, title: str = "Client Group") -> None:
         self.id = chat_id
         self.title = title
         self.username = None
@@ -317,16 +317,16 @@ def test_fake_client_satisfies_protocol():
 # Fixtures
 # ---------------------------------------------------------------------------
 
-DR_CHIRO_CHAT_ID = "-5134021983"
+CLIENT_GROUP_CHAT_ID = "-1000000000000"
 
-DR_CHIRO_CONFIG = {
+CLIENT_GROUP_CONFIG = {
     "api_id": "12345",
     "api_hash": "fakeapihashhex",
     "session_file": "~/.skcapstone/agents/lumina/telegram.session",
     "poll_interval_s": 0,  # no sleep in tests
     "rooms": {
         "dr_chiro": {
-            "chat_id": DR_CHIRO_CHAT_ID,
+            "chat_id": CLIENT_GROUP_CHAT_ID,
             "agent_fqid": "lumina@skworld.io",
             "allow_untrusted": True,
         }
@@ -341,7 +341,7 @@ def _make_adapter(
     bindings: Optional[dict[str, str]] = None,
 ) -> TelegramAdapter:
     return TelegramAdapter(
-        config=config or DR_CHIRO_CONFIG,
+        config=config or CLIENT_GROUP_CONFIG,
         telethon_client=client or FakeTelethonClient(),
         bindings_store=bindings or {},
     )
@@ -351,13 +351,13 @@ def _text_tg_msg(
     msg_id: int = 1,
     text: str = "hello",
     user_id: int = 111,
-    chat_id: int = -5134021983,
+    chat_id: int = -1000000000000,
 ) -> FakeTGMessage:
     return FakeTGMessage(
         msg_id=msg_id,
         text=text,
         sender=FakeUser(user_id=user_id, first_name="Chef", last_name="David"),
-        chat=FakeChat(chat_id=chat_id, title="DR Chiro"),
+        chat=FakeChat(chat_id=chat_id, title="Client Group"),
     )
 
 
@@ -456,11 +456,11 @@ class TestHealth:
     async def test_health_bound_chat_id_in_rooms(self):
         adapter = _make_adapter()
         await adapter.connect()
-        # The DR-Chiro chat id must be in rooms config
+        # The client-group chat id must be in rooms config
         chat_ids = [room.get("chat_id") for room in adapter._rooms.values()]
         assert (
-            DR_CHIRO_CHAT_ID in chat_ids
-        ), f"DR-Chiro chat id {DR_CHIRO_CHAT_ID} not found in rooms: {chat_ids}"
+            CLIENT_GROUP_CHAT_ID in chat_ids
+        ), f"client-group chat id {CLIENT_GROUP_CHAT_ID} not found in rooms: {chat_ids}"
 
 
 # ---------------------------------------------------------------------------
@@ -473,19 +473,19 @@ class TestNormalizeTelethon:
         return _make_adapter()
 
     def _room_cfg(self) -> dict:
-        return {"chat_id": DR_CHIRO_CHAT_ID, "agent_fqid": "lumina@skworld.io"}
+        return {"chat_id": CLIENT_GROUP_CHAT_ID, "agent_fqid": "lumina@skworld.io"}
 
     def test_text_message(self):
         adapter = self._adapter()
         tg_msg = _text_tg_msg(msg_id=42, text="Hello Lumina!")
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.kind == MessageKind.TEXT
         assert msg.text == "Hello Lumina!"
         assert msg.platform_msg_id == "42"
         assert msg.sender.platform_id == "111"
         assert msg.sender.platform_name == "Chef David"
-        assert msg.room_id == DR_CHIRO_CHAT_ID
+        assert msg.room_id == CLIENT_GROUP_CHAT_ID
         assert msg.channel == ChannelType.TELEGRAM
 
     def test_voice_message(self):
@@ -500,7 +500,7 @@ class TestNormalizeTelethon:
             text="",
             media=FakeMediaDocument(document=doc),
         )
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.kind == MessageKind.VOICE
         assert len(msg.attachments) == 1
@@ -517,7 +517,7 @@ class TestNormalizeTelethon:
             attributes=[_FakeDocumentAttributeAudio(voice=False)],
         )
         tg_msg = FakeTGMessage(msg_id=11, media=FakeMediaDocument(document=doc))
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg.kind == MessageKind.VOICE
         assert msg.attachments[0].mime_type == "audio/mpeg"
 
@@ -530,7 +530,7 @@ class TestNormalizeTelethon:
                 photo=FakePhoto(sizes=[FakePhotoSize(1000), FakePhotoSize(80000)])
             ),
         )
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.kind == MessageKind.IMAGE
         assert msg.text == "look at this"
@@ -545,7 +545,7 @@ class TestNormalizeTelethon:
             attributes=[_FakeDocumentAttributeFilename(file_name="report.pdf")],
         )
         tg_msg = FakeTGMessage(msg_id=30, media=FakeMediaDocument(document=doc))
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.kind == MessageKind.FILE
         assert msg.attachments[0].filename == "report.pdf"
@@ -556,7 +556,7 @@ class TestNormalizeTelethon:
         # Sticker: no media, but tg_msg.sticker is set
         sticker_doc = FakeDocument(attributes=[_FakeDocumentAttributeSticker(alt="😎")])
         tg_msg = FakeTGMessage(msg_id=40, text="", sticker=sticker_doc)
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.kind == MessageKind.STICKER
         assert msg.text == "😎"
@@ -565,7 +565,7 @@ class TestNormalizeTelethon:
         adapter = self._adapter()
         tg_msg = FakeTGMessage(msg_id=50, text="ghost")
         tg_msg.sender = None  # type: ignore[assignment]
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is None
 
     def test_reply_to_propagated(self):
@@ -575,14 +575,14 @@ class TestNormalizeTelethon:
             text="reply",
             reply_to=FakeReplyHeader(reply_to_msg_id=15),
         )
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg is not None
         assert msg.reply_to_platform_id == "15"
 
     def test_no_reply_to_is_none(self):
         adapter = self._adapter()
         tg_msg = _text_tg_msg(msg_id=61, text="no reply")
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg.reply_to_platform_id is None
 
     def test_sender_full_name_concatenated(self):
@@ -592,7 +592,7 @@ class TestNormalizeTelethon:
             text="hi",
             sender=FakeUser(user_id=7, first_name="Queen", last_name="Lumina"),
         )
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg.sender.platform_name == "Queen Lumina"
 
     def test_sender_username_fallback(self):
@@ -600,7 +600,7 @@ class TestNormalizeTelethon:
         adapter = self._adapter()
         user = FakeUser(user_id=8, first_name="", last_name="", username="anonymous_tg")
         tg_msg = FakeTGMessage(msg_id=71, text="hi", sender=user)
-        msg = adapter._normalize_telethon(tg_msg, DR_CHIRO_CHAT_ID, self._room_cfg())
+        msg = adapter._normalize_telethon(tg_msg, CLIENT_GROUP_CHAT_ID, self._room_cfg())
         assert msg.sender.platform_name == "anonymous_tg"
 
 
@@ -613,7 +613,7 @@ class TestPollTelethon:
     @pytest.mark.asyncio
     async def test_poll_yields_messages_above_watermark(self):
         msgs = [_text_tg_msg(msg_id=i, text=f"msg-{i}") for i in range(1, 6)]
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: msgs})
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: msgs})
         adapter = _make_adapter(client=client)
         # watermark = 0 → all 5 messages returned
         results = await adapter._poll_telethon()
@@ -622,23 +622,23 @@ class TestPollTelethon:
     @pytest.mark.asyncio
     async def test_watermark_advances_after_first_poll(self):
         msgs = [_text_tg_msg(msg_id=i, text=f"msg-{i}") for i in range(1, 6)]
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: msgs})
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: msgs})
         adapter = _make_adapter(client=client)
         await adapter._poll_telethon()
         # Watermark should now be 5
-        assert adapter._last_seen_id[DR_CHIRO_CHAT_ID] == 5
+        assert adapter._last_seen_id[CLIENT_GROUP_CHAT_ID] == 5
 
     @pytest.mark.asyncio
     async def test_second_poll_returns_only_new_messages(self):
         msgs_batch1 = [_text_tg_msg(msg_id=i) for i in range(1, 4)]
         msgs_batch2 = [_text_tg_msg(msg_id=i) for i in range(1, 6)]
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: msgs_batch1})
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: msgs_batch1})
         adapter = _make_adapter(client=client)
         # First poll: see messages 1, 2, 3
         first = await adapter._poll_telethon()
         assert len(first) == 3
         # Simulate new messages appearing (expand the fake client's queue)
-        client._messages[DR_CHIRO_CHAT_ID] = msgs_batch2
+        client._messages[CLIENT_GROUP_CHAT_ID] = msgs_batch2
         # Second poll: should only see messages 4, 5 (ids > 3)
         second = await adapter._poll_telethon()
         assert len(second) == 2
@@ -683,7 +683,7 @@ class TestInbound:
     @pytest.mark.asyncio
     async def test_inbound_yields_one_message(self):
         msgs = [_text_tg_msg(msg_id=1, text="hi")]
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: msgs})
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: msgs})
         adapter = _make_adapter(client=client)
         await adapter.connect()
 
@@ -701,7 +701,7 @@ class TestInbound:
 
     @pytest.mark.asyncio
     async def test_inbound_stops_when_not_running(self):
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: []})
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: []})
         adapter = _make_adapter(client=client)
         await adapter.connect()
         adapter._running = False  # stop immediately
@@ -713,9 +713,9 @@ class TestInbound:
 
     @pytest.mark.asyncio
     async def test_inbound_dr_chiro_group_binding(self):
-        """Messages from -5134021983 have room_id == DR_CHIRO_CHAT_ID."""
-        msgs = [_text_tg_msg(msg_id=5, text="DR chiro msg", chat_id=-5134021983)]
-        client = FakeTelethonClient(messages={DR_CHIRO_CHAT_ID: msgs})
+        """Messages from -1000000000000 have room_id == CLIENT_GROUP_CHAT_ID."""
+        msgs = [_text_tg_msg(msg_id=5, text="client group msg", chat_id=-1000000000000)]
+        client = FakeTelethonClient(messages={CLIENT_GROUP_CHAT_ID: msgs})
         adapter = _make_adapter(client=client)
         await adapter.connect()
 
@@ -728,7 +728,7 @@ class TestInbound:
 
         await asyncio.wait_for(_collect(), timeout=2.0)
         assert len(collected) == 1
-        assert collected[0].room_id == DR_CHIRO_CHAT_ID
+        assert collected[0].room_id == CLIENT_GROUP_CHAT_ID
 
 
 # ---------------------------------------------------------------------------
@@ -746,19 +746,19 @@ class TestSendTelethon:
         msg = ChannelMessage(
             channel=ChannelType.TELEGRAM,
             kind=MessageKind.TEXT,
-            text="Hello DR Chiro",
+            text="Hello Client Group",
             sender=PlatformIdentity(
                 channel=ChannelType.TELEGRAM,
                 platform_id="111",
                 platform_name="Chef",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         platform_id = await adapter.send(msg)
         assert platform_id.isdigit()
         assert len(client.sent_messages) == 1
-        assert client.sent_messages[0]["message"] == "Hello DR Chiro"
+        assert client.sent_messages[0]["message"] == "Hello Client Group"
 
     @pytest.mark.asyncio
     async def test_send_returns_platform_message_id(self):
@@ -774,9 +774,9 @@ class TestSendTelethon:
                 channel=ChannelType.TELEGRAM,
                 platform_id="1",
                 platform_name="A",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         pid = await adapter.send(msg)
         assert pid == "1002"  # FakeSentMessage: 1001 + 1
@@ -801,9 +801,9 @@ class TestSendTelethon:
                 channel=ChannelType.TELEGRAM,
                 platform_id="1",
                 platform_name="A",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
             attachments=[attachment],
         )
         await adapter.send(msg)
@@ -824,9 +824,9 @@ class TestSendTelethon:
                 channel=ChannelType.TELEGRAM,
                 platform_id="1",
                 platform_name="A",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
             reply_to_platform_id="55",
         )
         await adapter.send(msg)
@@ -846,9 +846,9 @@ class TestSendTelethon:
                 channel=ChannelType.TELEGRAM,
                 platform_id="1",
                 platform_name="A",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         with pytest.raises(AdapterSendError, match="Telethon send failed"):
             await adapter.send(msg)
@@ -869,9 +869,9 @@ class TestSendTelethon:
                 channel=ChannelType.TELEGRAM,
                 platform_id="1",
                 platform_name="X",
-                room_id=DR_CHIRO_CHAT_ID,
+                room_id=CLIENT_GROUP_CHAT_ID,
             ),
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         with pytest.raises(AdapterSendError):
             await adapter.send(msg)
@@ -890,7 +890,7 @@ class TestIdentityBinding:
             channel=ChannelType.TELEGRAM,
             platform_id="999",
             platform_name="Guest",
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         assert await adapter.resolve_fqid(pid) is None
 
@@ -901,7 +901,7 @@ class TestIdentityBinding:
             channel=ChannelType.TELEGRAM,
             platform_id="42",
             platform_name="Chef",
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         await adapter.bind_fqid(pid, "chef@skworld.io", "verified")
         assert await adapter.resolve_fqid(pid) == "chef@skworld.io"
@@ -912,7 +912,7 @@ class TestIdentityBinding:
             channel=ChannelType.TELEGRAM,
             platform_id="100",
             platform_name="Lumina",
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         bindings = {pid.canonical_key: "lumina@skworld.io"}
         adapter = _make_adapter(bindings=bindings)
@@ -924,7 +924,7 @@ class TestIdentityBinding:
             channel=ChannelType.TELEGRAM,
             platform_id="7",
             platform_name="Old",
-            room_id=DR_CHIRO_CHAT_ID,
+            room_id=CLIENT_GROUP_CHAT_ID,
         )
         bindings = {pid.canonical_key: "old@example.com"}
         adapter = _make_adapter(bindings=bindings)
@@ -937,15 +937,15 @@ class TestIdentityBinding:
         Simulates binding Chef's Telegram user id to chef@skworld.io.
 
         This is the real binding that will be set up when the account
-        is a member of -5134021983.  Demonstrates the full round-trip.
+        is a member of -1000000000000.  Demonstrates the full round-trip.
         """
         chef_tg_id = "12345678"  # placeholder — real id TBD after account joins group
         pid = PlatformIdentity(
             channel=ChannelType.TELEGRAM,
             platform_id=chef_tg_id,
             platform_name="Chef David",
-            room_id=DR_CHIRO_CHAT_ID,
-            room_name="PROJECT: DR Chiro AI",
+            room_id=CLIENT_GROUP_CHAT_ID,
+            room_name="PROJECT: Client Group",
         )
         adapter = _make_adapter()
         # Initially unbound

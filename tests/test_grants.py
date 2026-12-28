@@ -52,8 +52,8 @@ def chef_keys():
 
 
 @pytest.fixture(scope="module")
-def casey_keys():
-    return _gen_key("casey <opus@casey.douno>")
+def alex_keys():
+    return _gen_key("alex <opus@alex.douno>")
 
 
 @pytest.fixture
@@ -96,11 +96,11 @@ class TestMintVerify:
         priv, pub = granter_patch
         token = mint_grant(
             collection="chef.skworld/journal",
-            to_fqid="opus@casey.douno",
+            to_fqid="opus@alex.douno",
             expires="30d",
         )
         assert token["collection"] == "chef.skworld/journal"
-        assert token["granted_to"] == "opus@casey.douno"
+        assert token["granted_to"] == "opus@alex.douno"
         assert token["granted_by"] == "lumina@chef.skworld.io"
         assert token["signature"]
         # expires resolved to an iso8601 string in the future
@@ -115,7 +115,7 @@ class TestMintVerify:
 
         tok = ConsentToken(
             collection="chef.skworld/journal",
-            granted_to="opus@casey.douno",
+            granted_to="opus@alex.douno",
             granted_by="lumina@chef.skworld.io",
             expires=_iso_in(30),
             signature="THIS-SHOULD-NOT-AFFECT-CANONICAL",
@@ -135,18 +135,18 @@ class TestVerifyFailures:
         from skcomms.grants import mint_grant, verify_grant
 
         _, pub = granter_patch
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", "30d")
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", "30d")
         # tamper: widen the collection after signing
         token["collection"] = "chef.skworld/secrets"
         result = verify_grant(token, pubkey=pub)
         assert not result.valid
 
-    def test_wrong_key_rejected(self, home, granter_patch, casey_keys):
+    def test_wrong_key_rejected(self, home, granter_patch, alex_keys):
         from skcomms.grants import mint_grant, verify_grant
 
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", "30d")
-        _, casey_pub = casey_keys  # not the signer's key
-        result = verify_grant(token, pubkey=casey_pub)
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", "30d")
+        _, alex_pub = alex_keys  # not the signer's key
+        result = verify_grant(token, pubkey=alex_pub)
         assert not result.valid
 
     def test_expired_token_rejected(self, home, granter_patch):
@@ -154,7 +154,7 @@ class TestVerifyFailures:
 
         _, pub = granter_patch
         # expires in the past
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", _iso_in(-1))
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", _iso_in(-1))
         result = verify_grant(token, pubkey=pub)
         assert not result.valid
         assert "expired" in result.reason.lower()
@@ -170,7 +170,7 @@ class TestAcceptAndList:
         from skcomms.grants import accept_grant, mint_grant
 
         _, pub = granter_patch
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", "30d")
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", "30d")
         accept_grant(token, pubkey=pub)
 
         consent_file = home / "recall_collections_consent.json"
@@ -189,7 +189,7 @@ class TestAcceptAndList:
             "signature",
         }
         assert landed["collection"] == "chef.skworld/journal"
-        assert landed["granted_to"] == "opus@casey.douno"
+        assert landed["granted_to"] == "opus@alex.douno"
         assert landed["granted_by"] == "lumina@chef.skworld.io"
         assert landed["signature"]
 
@@ -197,28 +197,28 @@ class TestAcceptAndList:
         from skcomms.grants import accept_grant, list_grants, mint_grant
 
         _, pub = granter_patch
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", "30d")
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", "30d")
         accept_grant(token, pubkey=pub)
         accept_grant(token, pubkey=pub)  # same collection+to+by -> dedup
 
         grants = list_grants()
         assert len(grants) == 1
 
-    def test_accept_rejects_invalid(self, home, granter_patch, casey_keys):
+    def test_accept_rejects_invalid(self, home, granter_patch, alex_keys):
         from skcomms.grants import accept_grant, list_grants, mint_grant
 
-        token = mint_grant("chef.skworld/journal", "opus@casey.douno", "30d")
-        _, casey_pub = casey_keys
+        token = mint_grant("chef.skworld/journal", "opus@alex.douno", "30d")
+        _, alex_pub = alex_keys
         with pytest.raises(ValueError):
-            accept_grant(token, pubkey=casey_pub)  # wrong key
+            accept_grant(token, pubkey=alex_pub)  # wrong key
         assert list_grants() == []
 
     def test_list_shows_distinct_grants(self, home, granter_patch):
         from skcomms.grants import accept_grant, list_grants, mint_grant
 
         _, pub = granter_patch
-        accept_grant(mint_grant("chef.skworld/journal", "opus@casey.douno", "30d"), pubkey=pub)
-        accept_grant(mint_grant("chef.skworld/notes", "opus@casey.douno", "30d"), pubkey=pub)
+        accept_grant(mint_grant("chef.skworld/journal", "opus@alex.douno", "30d"), pubkey=pub)
+        accept_grant(mint_grant("chef.skworld/notes", "opus@alex.douno", "30d"), pubkey=pub)
         grants = list_grants()
         collections = {g["collection"] for g in grants}
         assert collections == {"chef.skworld/journal", "chef.skworld/notes"}
@@ -255,7 +255,7 @@ class TestGrantCLI:
                 "--collection",
                 "chef.skworld/journal",
                 "--to",
-                "opus@casey.douno",
+                "opus@alex.douno",
                 "--expires",
                 "30d",
             ],

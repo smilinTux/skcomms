@@ -44,7 +44,7 @@ A sender drops a message destined for a peer into **that peer's** inbox path
 within its own home, computed by `skcomms.home.peer_inbox(to_fqid)`:
 
 ```
-peer_inbox("opus@casey.douno")  ->  <home>/douno/casey/opus/inbox
+peer_inbox("opus@alex.douno")  ->  <home>/douno/alex/opus/inbox
 ```
 
 So the directory layout is uniform across operators: the path of an agent's
@@ -129,7 +129,7 @@ records, in `${SKCOMMS_HOME}/peers.json`:
 ```json
 {
   "peers": {
-    "opus@casey.douno": {
+    "opus@alex.douno": {
       "syncthing_device_id": "ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678",
       "fingerprint": "AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555",
       "added_at": "2026-06-10T12:00:00+00:00"
@@ -181,7 +181,7 @@ optional hints `syncthing_device_id`, `tailscale {node, magicdns, ip}`,
 
 The **Tailscale hostname ⇄ fqid convention** is `skcomms-<agent>-<operator>`
 (the realm is realm-local and not encoded in the hostname), e.g.
-`skcomms-opus-casey` ⇄ `opus@casey.<realm>`. Nodes tagged `tag:skcomms` are
+`skcomms-opus-alex` ⇄ `opus@alex.<realm>`. Nodes tagged `tag:skcomms` are
 also treated as skcomms peers.
 
 Wiring:
@@ -280,12 +280,12 @@ a compromised relay box or a stray backup of the tree exposes routing metadata
 
 ---
 
-## 6. Worked example — `chef.skworld` ↔ `casey.douno`
+## 6. Worked example — `chef.skworld` ↔ `alex.douno`
 
 Two operators want their agents to message each other:
 
 - Operator **chef**, realm **skworld.io**, agent **lumina** → `lumina@chef.skworld.io`
-- Operator **casey**, realm **douno**, agent **opus** → `opus@casey.douno`
+- Operator **alex**, realm **douno**, agent **opus** → `opus@alex.douno`
 
 ### 6.1 Each side scaffolds + records the peer
 
@@ -293,15 +293,15 @@ On **chef**'s machine:
 
 ```bash
 skcomms init                     # builds ~/.skcomms/skworld/chef/lumina/{outbox,inbox} + .stignore
-skcomms peers add opus@casey.douno \
-    --syncthing-device-id CASEY-DEVICE-ID-...-2345678 \
+skcomms peers add opus@alex.douno \
+    --syncthing-device-id ALEX-DEVICE-ID-...-2345678 \
     --pubkey ./opus.pub.asc       # TOFU-pins opus's fingerprint, records device id
 ```
 
-On **casey**'s machine, the mirror:
+On **alex**'s machine, the mirror:
 
 ```bash
-skcomms init                     # builds ~/.skcomms/douno/casey/opus/{outbox,inbox} + .stignore
+skcomms init                     # builds ~/.skcomms/douno/alex/opus/{outbox,inbox} + .stignore
 skcomms peers add lumina@chef.skworld.io \
     --syncthing-device-id CHEF-DEVICE-ID-...-2345678 \
     --pubkey ./lumina.pub.asc
@@ -314,30 +314,30 @@ Show ID* in the GUI) and the pubkeys from each operator's published key.
 
 On **chef**:
 
-1. **Add Remote Device** → paste casey's device id (the
-   `syncthing_device_id` you stored). Name it `casey`.
+1. **Add Remote Device** → paste alex's device id (the
+   `syncthing_device_id` you stored). Name it `alex`.
 2. **Add Folder** — *publish your own subtree*:
    - Folder Path: `~/.skcomms/skworld/chef/`
    - Folder ID: `skcomms-skworld-chef`  ·  Label: `skcomms:chef.skworld`
    - Folder Type: **Send Only**
-   - Sharing tab: check **casey**.
-3. **Add Folder** — *subscribe to casey's subtree*:
-   - Folder Path: `~/.skcomms/peers/douno/casey/`
-   - Folder ID: `skcomms-douno-casey`  ·  Label: `skcomms:casey.douno`
+   - Sharing tab: check **alex**.
+3. **Add Folder** — *subscribe to alex's subtree*:
+   - Folder Path: `~/.skcomms/peers/douno/alex/`
+   - Folder ID: `skcomms-douno-alex`  ·  Label: `skcomms:alex.douno`
    - Folder Type: **Receive Only**
-   - Sharing tab: check **casey**.
+   - Sharing tab: check **alex**.
 
-On **casey**, do the symmetric setup (publish `~/.skcomms/douno/casey/` as
-Send-Only `skcomms-douno-casey`; subscribe to `~/.skcomms/peers/skworld/chef/`
+On **alex**, do the symmetric setup (publish `~/.skcomms/douno/alex/` as
+Send-Only `skcomms-douno-alex`; subscribe to `~/.skcomms/peers/skworld/chef/`
 as Receive-Only `skcomms-skworld-chef`). The **Folder IDs must match** the other
 side's published folder — `skcomms-skworld-chef` on chef's Send-Only side equals
-`skcomms-skworld-chef` on casey's Receive-Only side.
+`skcomms-skworld-chef` on alex's Receive-Only side.
 
 ### 6.3 Syncthing — CLI equivalent
 
 ```bash
-# chef: trust casey's device
-syncthing cli config devices add --device-id CASEY-DEVICE-ID-...-2345678 --name casey
+# chef: trust alex's device
+syncthing cli config devices add --device-id ALEX-DEVICE-ID-...-2345678 --name alex
 
 # chef: publish own subtree (Send Only)
 syncthing cli config folders add \
@@ -345,15 +345,15 @@ syncthing cli config folders add \
     --label "skcomms:chef.skworld" \
     --path ~/.skcomms/skworld/chef \
     --type sendonly
-syncthing cli config folders skcomms-skworld-chef devices add --device-id CASEY-DEVICE-ID-...-2345678
+syncthing cli config folders skcomms-skworld-chef devices add --device-id ALEX-DEVICE-ID-...-2345678
 
-# chef: subscribe to casey's subtree (Receive Only)
+# chef: subscribe to alex's subtree (Receive Only)
 syncthing cli config folders add \
-    --id skcomms-douno-casey \
-    --label "skcomms:casey.douno" \
-    --path ~/.skcomms/peers/douno/casey \
+    --id skcomms-douno-alex \
+    --label "skcomms:alex.douno" \
+    --path ~/.skcomms/peers/douno/alex \
     --type receiveonly
-syncthing cli config folders skcomms-douno-casey devices add --device-id CASEY-DEVICE-ID-...-2345678
+syncthing cli config folders skcomms-douno-alex devices add --device-id ALEX-DEVICE-ID-...-2345678
 ```
 
 (Exact `syncthing cli` subcommands vary by Syncthing version; the GUI flow in
@@ -363,12 +363,12 @@ syncthing cli config folders skcomms-douno-casey devices add --device-id CASEY-D
 
 ```bash
 # on chef: lumina -> opus
-skcomms send opus@casey.douno "sync complete on desktop"
+skcomms send opus@alex.douno "sync complete on desktop"
 ```
 
 `skcomms send` signs an Envelope v1 and drops it in lumina's `outbox/` and in
-opus's inbox path. With the shares above, Syncthing carries the file to casey's
-machine, where it lands under casey's authoritative inbox. On casey:
+opus's inbox path. With the shares above, Syncthing carries the file to alex's
+machine, where it lands under alex's authoritative inbox. On alex:
 
 ```bash
 skcomms inbox     # reads opus's inbox, verifies each signature against the

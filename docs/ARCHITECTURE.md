@@ -50,7 +50,7 @@ An FQID has three tiers, resolved from two sources:
 | Tier | Example | Source |
 |---|---|---|
 | `realm` | `skworld`, `douno` | `~/.skcapstone/cluster.json` (`cluster.py`) |
-| `operator` | `chef`, `casey` | `~/.skcapstone/cluster.json` |
+| `operator` | `chef`, `alex` | `~/.skcapstone/cluster.json` |
 | `agent` | `lumina`, `opus` | capauth resolver (`identity.py`) |
 
 Display form: `<agent>@<operator>.<realm>` (e.g. `lumina@chef.skworld.io`).

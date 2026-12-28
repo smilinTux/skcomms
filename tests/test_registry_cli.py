@@ -51,7 +51,7 @@ def _fp(pub_armor: str) -> str:
 
 @pytest.fixture(scope="module")
 def opus_keys():
-    return _gen_key("opus <opus@casey.douno>")
+    return _gen_key("opus <opus@alex.douno>")
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ def home(tmp_path, monkeypatch):
     return tmp_path / "home"
 
 
-PEER_FQID = "opus@casey.douno"
+PEER_FQID = "opus@alex.douno"
 DEVICE_ID = "ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678"
 
 
@@ -71,7 +71,7 @@ def _write_realm(home, pub_armor):
         "peers": {
             PEER_FQID: {
                 "fqid": PEER_FQID,
-                "operator": "casey",
+                "operator": "alex",
                 "pgp_fingerprint": _fp(pub_armor),
                 "syncthing_device_id": DEVICE_ID,
                 "pubkey": pub_armor,
@@ -152,7 +152,7 @@ class TestPeersAddTailscaleCLI:
         runner = CliRunner()
         result = runner.invoke(
             main,
-            ["peers", "add", PEER_FQID, "--tailscale", "skcomms-opus-casey", "--via-registry"],
+            ["peers", "add", PEER_FQID, "--tailscale", "skcomms-opus-alex", "--via-registry"],
         )
         assert result.exit_code == 0, result.output
-        assert "skcomms-opus-casey" in result.output
+        assert "skcomms-opus-alex" in result.output

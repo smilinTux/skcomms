@@ -220,12 +220,12 @@ def test_receive_applies_and_audits():
 def test_two_agents_converge_a_private_macro():
     a = EmergentNegotiator(base=default_macro_lexicon())
     b = EmergentNegotiator(base=default_macro_lexicon())
-    b.receive_propose(a.propose("DR", "the Dave Rich chiro project context"))
+    b.receive_propose(a.propose("DR", "the disaster recovery project context"))
     a.receive_propose(b.propose("noroc", "the .158 host noroc2027"))
     # both share both macros now
     assert a.macros.expand("noroc") == ".158 host noroc2027" or \
         a.macros.expand("noroc") == "the .158 host noroc2027"
-    assert b.macros.expand("DR") == "the Dave Rich chiro project context"
+    assert b.macros.expand("DR") == "the disaster recovery project context"
     assert a.macros.version == b.macros.version
 ```
 

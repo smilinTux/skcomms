@@ -55,7 +55,7 @@ OPUS_DEV = "OPUSDEV-1111111-OPUSDEV-2222222-OPUSDEV-3333333-OPUSDEV-4444444"
 JARVIS_DEV = "JARVDEV-1111111-JARVDEV-2222222-JARVDEV-3333333-JARVDEV-4444444"
 
 PEERS = {
-    "opus@casey.douno": {"syncthing_device_id": OPUS_DEV, "fingerprint": "AAAA", "added_at": "x"},
+    "opus@alex.douno": {"syncthing_device_id": OPUS_DEV, "fingerprint": "AAAA", "added_at": "x"},
     "jarvis@rick.morty": {
         "syncthing_device_id": JARVIS_DEV,
         "fingerprint": "BBBB",
@@ -105,8 +105,8 @@ class FakeRest:
 
 
 def test_fqid_parts_and_folder_id():
-    assert fqid_parts("opus@casey.douno") == ("opus", "casey", "douno")
-    assert folder_id("douno", "casey") == "skcomms-douno-casey"
+    assert fqid_parts("opus@alex.douno") == ("opus", "alex", "douno")
+    assert folder_id("douno", "alex") == "skcomms-douno-alex"
     with pytest.raises(ValueError):
         fqid_parts("not-an-fqid")
 
@@ -127,12 +127,12 @@ def test_build_topology_self_sendonly_and_peer_receiveonly(tmp_path):
 
     # one receive-only folder per distinct peer operator
     peer_ids = {f.id for f in topo.peer_folders}
-    assert peer_ids == {"skcomms-douno-casey", "skcomms-morty-rick"}
+    assert peer_ids == {"skcomms-douno-alex", "skcomms-morty-rick"}
     for pf in topo.peer_folders:
         assert pf.type == FOLDER_RECEIVEONLY
         assert pf.path.startswith(str(tmp_path / "peers"))
 
-    assert topo.devices == {OPUS_DEV: "casey", JARVIS_DEV: "rick"}
+    assert topo.devices == {OPUS_DEV: "alex", JARVIS_DEV: "rick"}
 
 
 def test_build_topology_skips_peer_without_device_id(tmp_path):
@@ -155,7 +155,7 @@ def test_plan_provision_empty_config_creates_everything():
     assert set(plan.added_devices) == {OPUS_DEV, JARVIS_DEV}
     assert set(plan.added_folders) == {
         "skcomms-skworld-chef",
-        "skcomms-douno-casey",
+        "skcomms-douno-alex",
         "skcomms-morty-rick",
     }
     # self folder shared with both peers
@@ -212,7 +212,7 @@ def test_plan_reports_type_mismatch_without_flipping():
                 "devices": [{"deviceID": OPUS_DEV}, {"deviceID": JARVIS_DEV}],
             },
             {
-                "id": "skcomms-douno-casey",
+                "id": "skcomms-douno-alex",
                 "type": FOLDER_RECEIVEONLY,
                 "devices": [{"deviceID": OPUS_DEV}],
             },

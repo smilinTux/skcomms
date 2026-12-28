@@ -60,7 +60,7 @@ class PlatformIdentity:
     channel: ChannelType
     platform_id: str  # e.g. "123456789" (Telegram user_id)
     platform_name: str  # e.g. "Chef David" (display name)
-    room_id: str  # e.g. "-5134021983" (TG chat/group id)
+    room_id: str  # e.g. "-1000000000000" (TG chat/group id)
     room_name: Optional[str] = None
 
     @property

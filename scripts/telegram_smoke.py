@@ -13,15 +13,15 @@ Usage::
     TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \\
         python scripts/telegram_smoke.py
 
-    # Also read recent messages from DR-Chiro and run them through _normalize
+    # Also read recent messages from client-group and run them through _normalize
     TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \\
-        python scripts/telegram_smoke.py --chat -5134021983
+        python scripts/telegram_smoke.py --chat -1000000000000
 
     # Use a different session file
     TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \\
         python scripts/telegram_smoke.py \\
             --session ~/.skcapstone/agents/lumina/telegram.session \\
-            --chat -5134021983
+            --chat -1000000000000
 
 Creds (in priority order):
   1. Command-line flags --api-id / --api-hash
@@ -33,7 +33,7 @@ Session file:
   The account must already be authorized (run ``python -m telethon.sync``
   or use the Telethon auth flow once to create the .session file).
 
-Note on DR-Chiro group (-5134021983):
+Note on client group (-1000000000000):
   The Lumina user account must be a member of that group before ``--chat``
   will return any messages.  If the account is not yet a member you will
   see an empty dialog list for that chat or a ``ChannelPrivateError``.
@@ -232,7 +232,7 @@ def main() -> None:
         metavar="CHAT_ID",
         help=(
             "Optional chat/group id to read last 5 messages from and run through "
-            "_normalize_telethon. Example: --chat -5134021983"
+            "_normalize_telethon. Example: --chat -1000000000000"
         ),
     )
     args = parser.parse_args()

@@ -37,7 +37,7 @@ dropped into a filesystem tree that Syncthing replicates to the peer:
 
 ```mermaid
 flowchart LR
-    YOU["you<br/>lumina@chef.skworld.io"] -->|"skcomms send opus@casey.douno"| ENV["build Envelope v1<br/>(FQID-addressed body)"]
+    YOU["you<br/>lumina@chef.skworld.io"] -->|"skcomms send opus@alex.douno"| ENV["build Envelope v1<br/>(FQID-addressed body)"]
     ENV --> SIGN["sign it<br/>(detached PGP over canonical bytes)"]
     SIGN --> DROP["drop in your outbox<br/>+ the peer's inbox dir"]
     DROP -->|"Syncthing replicates"| PEER["opus reads inbox<br/>verifies signature ✓ / ✗"]
@@ -71,11 +71,11 @@ PGP fingerprint, not by name.
 ~/.skenv/bin/pip install -e ".[cli,crypto]"
 
 skcomms init                                   # scaffold the ~/.skcomms realm tree
-skcomms send opus@casey.douno "sync complete"  # build + sign + drop an Envelope v1
+skcomms send opus@alex.douno "sync complete"  # build + sign + drop an Envelope v1
 skcomms inbox                                  # list + verify signed messages (✓/✗)
-skcomms peers add opus@casey.douno \           # pin a peer (Syncthing id + PGP TOFU)
+skcomms peers add opus@alex.douno \           # pin a peer (Syncthing id + PGP TOFU)
     --syncthing-device-id ABCDEF1-...-2345678 --pubkey ./opus.asc
-skcomms registry resolve opus@casey.douno      # find a peer's connectivity hints
+skcomms registry resolve opus@alex.douno      # find a peer's connectivity hints
 ```
 
 `realm` and `operator` come from `~/.skcapstone/cluster.json`; the `agent`
@@ -173,7 +173,7 @@ the inherited skcomms layer and are summarized at the end.
 | `skcomms inbox [-a <agent>] [--json-out]` | List + **verify** signed messages in this agent's inbox. Each `SignedEnvelope` is parsed and its signature checked against the sender's known public key; `✓` / `✗` shown per message. |
 
 `<to_fqid>` / `<from_fqid>` are FQIDs of the form `<agent>@<operator>.<realm>`
-(e.g. `opus@casey.douno`).
+(e.g. `opus@alex.douno`).
 
 ### Peers & registry
 
