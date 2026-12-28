@@ -142,7 +142,7 @@ If you see **"Privileged intents required"** re-check step 3.
 
 ## 9. Telegram Note
 
-For the Telegram adapter's DR-Chiro group (`-5134021983`), the Lumina **user
+For the Telegram adapter's client group (`-1000000000000`), the Lumina **user
 account** (not a bot — Telethon uses a user session) must be a member of the
 group before any messages will appear.
 
@@ -153,7 +153,7 @@ Steps:
 
    ```bash
    TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \
-       python scripts/telegram_smoke.py --chat -5134021983
+       python scripts/telegram_smoke.py --chat -1000000000000
    ```
 
 3. Confirm you see messages printed with `kind=text sender=...`.
@@ -172,9 +172,9 @@ If the account is not yet a member, `iter_messages` returns 0 messages (or a
 TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \
     python scripts/telegram_smoke.py
 
-# With DR-Chiro group normalization check
+# With client group normalization check
 TELEGRAM_API_ID=12345 TELEGRAM_API_HASH=abc123 \
-    python scripts/telegram_smoke.py --chat -5134021983
+    python scripts/telegram_smoke.py --chat -1000000000000
 ```
 
 **Discord (read-only):**

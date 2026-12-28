@@ -11,7 +11,7 @@ consumer of the capauth resolver.
 Tiers
 -----
 1. ``realm``    — federation/network (``skworld``, ``douno``)
-2. ``operator`` — human running this instance (``chef``, ``casey``)
+2. ``operator`` — human running this instance (``chef``, ``alex``)
 3. ``agent``    — AI persona (``jarvis``, ``lumina``, ``opus``)
 
 Display fqid: ``<agent>@<operator>.<realm>`` (e.g. ``lumina@chef.skworld.io``).

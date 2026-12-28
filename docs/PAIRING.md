@@ -9,7 +9,7 @@ We'll use two operators throughout:
 | Operator | Realm | An agent on it (FQID) |
 |---|---|---|
 | `chef` | `skworld.io` | `lumina@chef.skworld.io` |
-| `casey` | `douno` | `lumina@casey.douno` |
+| `alex` | `douno` | `lumina@alex.douno` |
 
 > An **FQID** is `<agent>@<operator>.<realm>`. `operator` and `realm` come from
 > each side's `~/.skcapstone/cluster.json`. All paths below honor the
@@ -28,7 +28,7 @@ skcomms init
 This creates `~/.skcomms/<realm>/<operator>/<agent>/{outbox,inbox}` (derived
 from `cluster.json` + the resolved agent identity) and a top-level `.stignore`.
 On chef's side the self tree is `~/.skcomms/skworld/chef/lumina/{outbox,inbox}`;
-on casey's it's `~/.skcomms/douno/casey/lumina/{outbox,inbox}`. It is idempotent
+on alex's it's `~/.skcomms/douno/alex/lumina/{outbox,inbox}`. It is idempotent
 — safe to re-run.
 
 ## 2. Exchange identity material
@@ -59,12 +59,12 @@ re-add with a *different* fingerprint is refused — first contact pins trust).
 On **chef's** machine:
 
 ```bash
-skcomms peers add lumina@casey.douno \
-    --syncthing-device-id CASEY1-...-DEVICEID \
-    --pubkey ./casey-lumina.asc
+skcomms peers add lumina@alex.douno \
+    --syncthing-device-id ALEX1-...-DEVICEID \
+    --pubkey ./alex-lumina.asc
 ```
 
-On **casey's** machine, the mirror:
+On **alex's** machine, the mirror:
 
 ```bash
 skcomms peers add lumina@chef.skworld.io \
@@ -75,11 +75,11 @@ skcomms peers add lumina@chef.skworld.io \
 Verify:
 
 ```bash
-skcomms peers show lumina@casey.douno   # device id, fingerprint, added-at
+skcomms peers show lumina@alex.douno   # device id, fingerprint, added-at
 ```
 
 > If your realm runs a peer registry, you can skip the explicit flags with
-> `skcomms peers add lumina@casey.douno --via-registry` (and optionally
+> `skcomms peers add lumina@alex.douno --via-registry` (and optionally
 > `--tailscale <node>`); the device id + pubkey are resolved from the registry.
 > Inspect it with `skcomms registry list` / `skcomms registry resolve <fqid>`.
 
@@ -104,15 +104,15 @@ of the share.
 
 ## 5. Send and verify
 
-Once Syncthing has connected the devices, chef sends to casey:
+Once Syncthing has connected the devices, chef sends to alex:
 
 ```bash
 # on chef's machine
-skcomms send lumina@casey.douno "pairing test — hello from chef.skworld"
+skcomms send lumina@alex.douno "pairing test — hello from chef.skworld"
 ```
 
-The signed Envelope-v1 lands in chef's `outbox` and replicates into casey's
-inbox path. On **casey's** machine:
+The signed Envelope-v1 lands in chef's `outbox` and replicates into alex's
+inbox path. On **alex's** machine:
 
 ```bash
 skcomms inbox
@@ -124,25 +124,25 @@ to confirm the reverse direction.
 
 ## 6. Grant cross-operator memory recall
 
-Finally, let casey's agent read one of chef's memory collections. A grant is a
+Finally, let alex's agent read one of chef's memory collections. A grant is a
 **PGP-signed consent token**; skmemory verifies it offline before honoring it.
 
-On **chef's** machine, mint a token granting casey read on the `chef.skworld/docs`
+On **chef's** machine, mint a token granting alex read on the `chef.skworld/docs`
 collection:
 
 ```bash
 skcomms grant collection-read \
     --collection chef.skworld/docs \
-    --to lumina@casey.douno \
+    --to lumina@alex.douno \
     --expires 30d \
     -o grant-docs.json
 ```
 
 `--expires` accepts `<N>d` (default `30d`) or an ISO-8601 date. Ship
-`grant-docs.json` to casey (same out-of-band channel, or just `skcomms send`
+`grant-docs.json` to alex (same out-of-band channel, or just `skcomms send`
 the contents).
 
-On **casey's** machine, accept it:
+On **alex's** machine, accept it:
 
 ```bash
 skcomms grants accept grant-docs.json
@@ -157,9 +157,9 @@ merges the token into `${SKCOMMS_HOME:-~/.skcomms}/recall_collections_consent.js
 skcomms grants list
 ```
 
-skmemory recall on casey can now read the granted collection across the realm
+skmemory recall on alex can now read the granted collection across the realm
 boundary — `peer:chef.skworld/docs` — as long as the token matches the reader
-fqid (`lumina@casey.douno`), has not expired, and its signature verifies.
+fqid (`lumina@alex.douno`), has not expired, and its signature verifies.
 
 ---
 

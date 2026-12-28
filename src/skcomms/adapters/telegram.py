@@ -1,7 +1,7 @@
 """
 TelegramAdapter — Telethon (user-session) channel adapter (Batch C2).
 
-Replaces the bespoke Hermes path for the DR-Chiro group (chat id -5134021983)
+Replaces the bespoke Hermes path for the client group (chat id -1000000000000)
 and generalizes to any configured Telegram chat.
 
 Production back-end: **Telethon** (user session), which lets Lumina participate
@@ -24,14 +24,14 @@ Config block in ``~/.skcapstone/skcomms/config.yml``::
         poll_interval_s: 2
         rooms:
           dr_chiro:
-            chat_id: "-5134021983"
+            chat_id: "-1000000000000"
             agent_fqid: "lumina@skworld.io"
             allow_untrusted: true
         identity_store: "~/.skcapstone/skcomms/adapters/telegram-ids.yaml"
 
 Known gap
 ---------
-The Lumina user account is **not currently a member** of -5134021983 (DR-Chiro).
+The Lumina user account is **not currently a member** of -1000000000000 (client-group).
 The adapter is wired and correct; polling that group will return an empty update
 list (or a channel-not-found error) until the account is added to the group.
 Validate end-to-end by adding the account first (see C2 runbook).
@@ -51,7 +51,7 @@ TODO (post-C2, live wiring):
   - Implement media download in ``_normalize_telethon`` (``client.download_media``).
   - Add per-room ``agent_fqid`` routing so the correct agent receives each room.
   - Support webhook mode as a config option for lower latency (C3).
-  - Handle the membership-gap for -5134021983 once Chef adds the account.
+  - Handle the membership-gap for -1000000000000 once Chef adds the account.
 
 Spec: docs/superpowers/specs/2026-06-13-skcomms-channel-adapter.md §6
 """

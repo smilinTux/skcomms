@@ -45,8 +45,8 @@ def _platform_id(
     channel: ChannelType = ChannelType.TELEGRAM,
     platform_id: str = "111",
     platform_name: str = "Alice",
-    room_id: str = "-5134021983",
-    room_name: str = "DR Chiro",
+    room_id: str = "-1000000000000",
+    room_name: str = "Client Group",
 ) -> PlatformIdentity:
     return PlatformIdentity(
         channel=channel,
@@ -57,7 +57,7 @@ def _platform_id(
     )
 
 
-def _text_msg(text: str = "hello", room_id: str = "-5134021983") -> ChannelMessage:
+def _text_msg(text: str = "hello", room_id: str = "-1000000000000") -> ChannelMessage:
     return ChannelMessage(
         channel=ChannelType.TELEGRAM,
         kind=MessageKind.TEXT,
@@ -450,8 +450,8 @@ class TestTelegramAdapterNormalize:
                     "username": "chefdavid",
                 },
                 "chat": {
-                    "id": -5134021983,
-                    "title": "DR Chiro",
+                    "id": -1000000000000,
+                    "title": "Client Group",
                     "type": "group",
                 },
                 "date": 1718000000,
@@ -469,7 +469,7 @@ class TestTelegramAdapterNormalize:
         assert msg.text == "Hello Lumina!"
         assert msg.platform_msg_id == "42"
         assert msg.sender.platform_id == "123456789"
-        assert msg.sender.room_id == "-5134021983"
+        assert msg.sender.room_id == "-1000000000000"
         assert msg.channel == ChannelType.TELEGRAM
         assert msg.raw_payload == update
 

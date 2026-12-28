@@ -21,7 +21,7 @@ Store layout (``${SKCOMMS_HOME:-~/.skcapstone/skcomms}/peers.json``)::
 
     {
       "peers": {
-        "opus@casey.douno": {
+        "opus@alex.douno": {
           "syncthing_device_id": "ABCDEF1-...-2345678",
           "fingerprint": "AAAA...5555",
           "added_at": "2026-06-10T12:00:00+00:00"

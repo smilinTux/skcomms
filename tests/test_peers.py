@@ -55,13 +55,13 @@ def _fp(pub_armor: str) -> str:
 
 @pytest.fixture(scope="module")
 def opus_keys():
-    return _gen_key("opus <opus@casey.douno>")
+    return _gen_key("opus <opus@alex.douno>")
 
 
 @pytest.fixture(scope="module")
 def other_keys():
     """A second, distinct key — used to force a fingerprint CONFLICT."""
-    return _gen_key("imposter <opus@casey.douno>")
+    return _gen_key("imposter <opus@alex.douno>")
 
 
 @pytest.fixture
@@ -76,7 +76,7 @@ def _write_pub(tmp_path, name: str, armor: str):
     return p
 
 
-PEER_FQID = "opus@casey.douno"
+PEER_FQID = "opus@alex.douno"
 DEVICE_ID = "ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678"
 
 

@@ -24,8 +24,8 @@ Tailscale hostname ⇄ fqid convention
 -------------------------------------
 A tailnet node maps to ``<agent>@<operator>.<realm>`` by its **hostname**
 (``HostName`` / ``DNSName`` left-label) following the template
-``skcomms-<agent>-<operator>`` (e.g. ``skcomms-opus-casey`` ⇄
-``opus@casey.<realm>``). The realm component is not encoded in the hostname (it
+``skcomms-<agent>-<operator>`` (e.g. ``skcomms-opus-alex`` ⇄
+``opus@alex.<realm>``). The realm component is not encoded in the hostname (it
 is realm-local), so the backend matches on ``<agent>`` + ``<operator>`` only.
 Nodes tagged ``tag:skcomms`` are treated as skcomms peers regardless; the
 hostname still supplies the agent/operator mapping.

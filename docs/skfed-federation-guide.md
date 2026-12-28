@@ -109,7 +109,7 @@ agent memory so we never re-pay the cost).
 | # | Problem | Root cause | Solution |
 |---|---|---|---|
 | 1 | `cloudflared tunnel login` fails on .158: *"Failed to fetch resource"* | cloudflared's cert-fetch client is flaky on this host (connectivity is fine) | **`curl` the callback URL directly** → it returns `-----BEGIN ARGO TUNNEL TOKEN-----`; write to `~/.cloudflared/cert.pem` |
-| 2 | The authorize page only showed the wrong domains | `skworld.io` lives in the **`chefboyrdave2.1 cafe`** CF account (id `80d0db18…`), **not** nativeassetmanagement | Log the CDP browser into the account that **owns the zone**; the tunnel must be authorized there |
+| 2 | The authorize page only showed the wrong domains | `skworld.io` lives in a **different** CF account than the one logged in | Log the CDP browser into the account that **owns the zone**; the tunnel must be authorized there |
 | 3 | No interactive terminal for the browser auth | Headless host | **Drove the daily CDP browser** (`:9229`) through Google SSO + the zone-authorize modal via `Input.dispatchMouseEvent` |
 | 4 | SRV record resolved to garbage (`_dc-srv.6c7585b585dc…`) | CF **obfuscates SRV targets** that point at *proxied* hostnames | **Dropped the SRV, used TXT** (`url=…`). For a proxied front, TXT is the correct discovery record |
 | 5 | Resolver: *"failed signature verification"* even with matching keys | `resolve_agent(verifier=None)` → the caller must supply the **pinned verifier** | Pass `verifier=realm_verifier("skworld.io")`; the production send-path already does |
@@ -167,7 +167,7 @@ There is no global authority — the federation is a mesh of self-signed, mutual
 - Directory: `~/.skcapstone/skcomms/skfed/directory.json` (signed by `02BC0EB3…`).
 - Operator pin: `~/.skcapstone/skcomms/skfed/operators/skworld.io.asc`.
 - DNS: `TXT _skfed.skworld.io → url=https://fed-lumina.skworld.io` (zone `8e77fcaf…`,
-  `chefboyrdave2.1 cafe` account). DNS-edit token: `~/.config/cloudflare/dns-token`.
+  account that owns `skworld.io`). DNS-edit token: `~/.config/cloudflare/dns-token`.
 - CF tunnel cert: `~/.cloudflared/cert.pem`.
 
 ### Health checks (the one-liners)

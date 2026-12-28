@@ -70,14 +70,14 @@ class TestLoadCluster:
 
     def test_get_realm_from_cluster_json(self, tmp_path: Path):
         cluster_file = tmp_path / "cluster.json"
-        cluster_file.write_text(json.dumps({"realm": "douno", "operator": "casey"}))
+        cluster_file.write_text(json.dumps({"realm": "douno", "operator": "alex"}))
         from skcomms import cluster as cm
 
         original = cm._CLUSTER_LOOKUP
         try:
             cm._CLUSTER_LOOKUP = [cluster_file]
             assert get_realm() == "douno"
-            assert get_operator() == "casey"
+            assert get_operator() == "alex"
         finally:
             cm._CLUSTER_LOOKUP = original
 
@@ -92,7 +92,7 @@ class TestBuildFqid:
         assert build_fqid("lumina", "chef", "skworld.io") == "lumina@chef.skworld.io"
 
     def test_alternative_operator(self):
-        assert build_fqid("opus", "casey", "douno") == "opus@casey.douno"
+        assert build_fqid("opus", "alex", "douno") == "opus@alex.douno"
 
 
 class TestResolveFqid:

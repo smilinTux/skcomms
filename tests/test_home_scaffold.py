@@ -172,7 +172,7 @@ class TestScaffold:
     def test_derives_paths_from_cluster(self, monkeypatch, tmp_path):
         """A different cluster.json yields a different realm/operator tree."""
         cluster_file = tmp_path / "cluster.json"
-        cluster_file.write_text(json.dumps({"realm": "douno", "operator": "casey"}))
+        cluster_file.write_text(json.dumps({"realm": "douno", "operator": "alex"}))
         from skcomms import cluster as cm
 
         original = cm._CLUSTER_LOOKUP
@@ -183,14 +183,14 @@ class TestScaffold:
                 "skcomms.home.resolve_self_identity",
                 return_value={
                     "agent": "opus",
-                    "fqid": "opus@casey.douno",
+                    "fqid": "opus@alex.douno",
                     "fingerprint": "X",
                 },
             ):
                 from skcomms.home import scaffold
 
                 result = scaffold(agent="opus")
-                assert result["agent_dir"] == tmp_path / "home" / "douno" / "casey" / "opus"
+                assert result["agent_dir"] == tmp_path / "home" / "douno" / "alex" / "opus"
         finally:
             cm._CLUSTER_LOOKUP = original
 
@@ -290,8 +290,8 @@ class TestPeerInbox:
         from skcomms.home import peer_inbox
 
         # <agent>@<operator>.<realm> -> <home>/<realm>/<operator>/<agent>/inbox
-        path = peer_inbox("opus@casey.douno")
-        assert path == tmp_path / "home" / "douno" / "casey" / "opus" / "inbox"
+        path = peer_inbox("opus@alex.douno")
+        assert path == tmp_path / "home" / "douno" / "alex" / "opus" / "inbox"
 
     def test_handles_multi_dot_realm(self, monkeypatch, tmp_path):
         monkeypatch.setenv("SKCOMMS_HOME", str(tmp_path / "home"))
@@ -315,4 +315,4 @@ class TestPeerInbox:
         from skcomms.home import peer_inbox
 
         with pytest.raises(ValueError, match="invalid fqid"):
-            peer_inbox("opus@casey")  # no '.' in the operator.realm part
+            peer_inbox("opus@alex")  # no '.' in the operator.realm part

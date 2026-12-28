@@ -937,13 +937,13 @@ def peers_add(
 
     Examples:
 
-        skcomms peers add opus@casey.douno \\
+        skcomms peers add opus@alex.douno \\
             --syncthing-device-id ABCDEF1-...-2345678 \\
             --pubkey ./opus.asc
 
-        skcomms peers add opus@casey.douno --via-registry
+        skcomms peers add opus@alex.douno --via-registry
 
-        skcomms peers add opus@casey.douno --via-registry --tailscale skcomms-opus-casey
+        skcomms peers add opus@alex.douno --via-registry --tailscale skcomms-opus-alex
     """
     import tempfile
 
@@ -1024,7 +1024,7 @@ def peers_show(peer_fqid: str, json_out: bool):
 
     Examples:
 
-        skcomms peers show opus@casey.douno
+        skcomms peers show opus@alex.douno
     """
     from .peers import show_peer
 
@@ -1227,9 +1227,9 @@ def registry_resolve(peer_fqid: str, json_out: bool):
 
     Examples:
 
-        skcomms registry resolve opus@casey.douno
+        skcomms registry resolve opus@alex.douno
 
-        skcomms registry resolve opus@casey.douno --json-out
+        skcomms registry resolve opus@alex.douno --json-out
     """
     from .registry import PeerRegistry
 
@@ -2356,10 +2356,10 @@ def grant_collection_read(collection: str, to_fqid: str, expires: str, out_file:
     Examples:
 
         skcomms grant collection-read --collection chef.skworld/journal \\
-            --to opus@casey.douno --expires 30d
+            --to opus@alex.douno --expires 30d
 
         skcomms grant collection-read --collection chef.skworld/notes \\
-            --to opus@casey.douno --expires 2026-12-31 -o grant.json
+            --to opus@alex.douno --expires 2026-12-31 -o grant.json
     """
     from .grants import mint_grant
 

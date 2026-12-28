@@ -1,0 +1,1 @@
+- Examples in the docs, help text and tests use neutral names and placeholder chat ids.

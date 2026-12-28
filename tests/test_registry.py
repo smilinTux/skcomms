@@ -40,9 +40,9 @@ def home(tmp_path, monkeypatch):
 # A typical steward-maintained shared realm file.
 REALM_PEERS = {
     "peers": {
-        "opus@casey.douno": {
-            "fqid": "opus@casey.douno",
-            "operator": "casey",
+        "opus@alex.douno": {
+            "fqid": "opus@alex.douno",
+            "operator": "alex",
             "pgp_fingerprint": "AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555",
             "syncthing_device_id": "ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678-ABCDEF1-2345678",
         },
@@ -71,10 +71,10 @@ class TestPeerRecord:
     def test_minimal_record(self):
         from skcomms.registry import PeerRecord
 
-        rec = PeerRecord(fqid="opus@casey.douno")
-        assert rec.fqid == "opus@casey.douno"
+        rec = PeerRecord(fqid="opus@alex.douno")
+        assert rec.fqid == "opus@alex.douno"
         # operator is auto-derived from the fqid when not given
-        assert rec.operator == "casey"
+        assert rec.operator == "alex"
         assert rec.syncthing_device_id is None
         assert rec.tailscale is None
         assert rec.https is None
@@ -89,21 +89,21 @@ class TestPeerRecord:
         from skcomms.registry import PeerRecord
 
         base = PeerRecord(
-            fqid="opus@casey.douno",
+            fqid="opus@alex.douno",
             pgp_fingerprint="AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555",
             syncthing_device_id="DEV-1",
             source="syncthing-shared",
         )
         enrich = PeerRecord(
-            fqid="opus@casey.douno",
-            tailscale={"magicdns": "opus-casey.tailnet.ts.net", "ip": "100.64.0.2"},
+            fqid="opus@alex.douno",
+            tailscale={"magicdns": "opus-alex.tailnet.ts.net", "ip": "100.64.0.2"},
             source="tailscale",
         )
         merged = base.merge(enrich)
         # base keeps its hints, gains the tailscale hint
         assert merged.syncthing_device_id == "DEV-1"
         assert merged.tailscale == {
-            "magicdns": "opus-casey.tailnet.ts.net",
+            "magicdns": "opus-alex.tailnet.ts.net",
             "ip": "100.64.0.2",
         }
         assert merged.pgp_fingerprint == "AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555"
@@ -114,8 +114,8 @@ class TestPeerRecord:
     def test_merge_does_not_overwrite_existing_hint(self):
         from skcomms.registry import PeerRecord
 
-        base = PeerRecord(fqid="opus@casey.douno", syncthing_device_id="DEV-FIRST")
-        other = PeerRecord(fqid="opus@casey.douno", syncthing_device_id="DEV-SECOND")
+        base = PeerRecord(fqid="opus@alex.douno", syncthing_device_id="DEV-FIRST")
+        other = PeerRecord(fqid="opus@alex.douno", syncthing_device_id="DEV-SECOND")
         merged = base.merge(other)
         # first-writer wins for an already-populated hint
         assert merged.syncthing_device_id == "DEV-FIRST"
@@ -123,7 +123,7 @@ class TestPeerRecord:
     def test_merge_requires_same_fqid(self):
         from skcomms.registry import PeerRecord
 
-        a = PeerRecord(fqid="opus@casey.douno")
+        a = PeerRecord(fqid="opus@alex.douno")
         b = PeerRecord(fqid="jarvis@chef.skworld.io")
         with pytest.raises(ValueError):
             a.merge(b)
@@ -140,9 +140,9 @@ class TestSyncthingSharedBackend:
         from skcomms.registry import SyncthingSharedBackend
 
         be = SyncthingSharedBackend()
-        rec = be.lookup("opus@casey.douno")
+        rec = be.lookup("opus@alex.douno")
         assert rec is not None
-        assert rec.fqid == "opus@casey.douno"
+        assert rec.fqid == "opus@alex.douno"
         assert rec.syncthing_device_id.startswith("ABCDEF1")
         assert rec.pgp_fingerprint == "AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555"
         assert rec.source == "syncthing-shared"
@@ -157,7 +157,7 @@ class TestSyncthingSharedBackend:
         # _realm/peers.json absent -> no crash, just a miss
         from skcomms.registry import SyncthingSharedBackend
 
-        assert SyncthingSharedBackend().lookup("opus@casey.douno") is None
+        assert SyncthingSharedBackend().lookup("opus@alex.douno") is None
 
     def test_list(self, home):
         _write_realm(home)
@@ -165,7 +165,7 @@ class TestSyncthingSharedBackend:
 
         recs = SyncthingSharedBackend().list()
         fqids = {r.fqid for r in recs}
-        assert fqids == {"opus@casey.douno", "jarvis@chef.skworld.io"}
+        assert fqids == {"opus@alex.douno", "jarvis@chef.skworld.io"}
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +193,7 @@ class TestHttpsBackend:
             realm="douno",
             fetcher=fetch,
         )
-        rec = be.lookup("opus@casey.douno")
+        rec = be.lookup("opus@alex.douno")
         assert rec is not None
         assert rec.source == "https"
         assert rec.syncthing_device_id.startswith("ABCDEF1")
@@ -221,7 +221,7 @@ class TestHttpsBackend:
             realm="douno",
             fetcher=boom,
         )
-        assert be.lookup("opus@casey.douno") is None
+        assert be.lookup("opus@alex.douno") is None
         assert be.list() == []
 
     def test_list(self):
@@ -233,7 +233,7 @@ class TestHttpsBackend:
             fetcher=self._fetcher(REALM_PEERS),
         )
         assert {r.fqid for r in be.list()} == {
-            "opus@casey.douno",
+            "opus@alex.douno",
             "jarvis@chef.skworld.io",
         }
 
@@ -254,8 +254,8 @@ TS_STATUS = {
     },
     "Peer": {
         "nodekey:aaa": {
-            "HostName": "skcomms-opus-casey",
-            "DNSName": "skcomms-opus-casey.tailnet.ts.net.",
+            "HostName": "skcomms-opus-alex",
+            "DNSName": "skcomms-opus-alex.tailnet.ts.net.",
             "TailscaleIPs": ["100.64.0.2", "fd7a::2"],
             "Tags": ["tag:skcomms"],
             "Online": True,
@@ -296,12 +296,12 @@ class TestTailscaleBackend:
         from skcomms.registry import TailscaleBackend
 
         be = TailscaleBackend(status_runner=self._runner())
-        rec = be.lookup("opus@casey.douno")
+        rec = be.lookup("opus@alex.douno")
         assert rec is not None
         assert rec.source == "tailscale"
-        assert rec.tailscale["magicdns"] == "skcomms-opus-casey.tailnet.ts.net"
+        assert rec.tailscale["magicdns"] == "skcomms-opus-alex.tailnet.ts.net"
         assert rec.tailscale["ip"] == "100.64.0.2"
-        assert rec.tailscale["node"] == "skcomms-opus-casey"
+        assert rec.tailscale["node"] == "skcomms-opus-alex"
 
     def test_lookup_miss_for_unknown_agent(self):
         from skcomms.registry import TailscaleBackend
@@ -323,7 +323,7 @@ class TestTailscaleBackend:
             raise OSError("tailscale not installed")
 
         be = TailscaleBackend(status_runner=boom)
-        assert be.lookup("opus@casey.douno") is None
+        assert be.lookup("opus@alex.douno") is None
         assert be.list() == []
 
     def test_list_includes_self_and_peers(self):
@@ -331,7 +331,7 @@ class TestTailscaleBackend:
 
         be = TailscaleBackend(status_runner=self._runner())
         hosts = {r.tailscale["node"] for r in be.list()}
-        assert "skcomms-opus-casey" in hosts
+        assert "skcomms-opus-alex" in hosts
         assert "skcomms-lumina-chef" in hosts
 
     def test_list_missing_cluster_json_raises_not_wrong_fqid(self, tmp_path):
@@ -365,7 +365,7 @@ class TestPeerRegistryResolve:
         from skcomms.registry import PeerRegistry, SyncthingSharedBackend
 
         reg = PeerRegistry(backends=[SyncthingSharedBackend()])
-        rec = reg.resolve("opus@casey.douno")
+        rec = reg.resolve("opus@alex.douno")
         assert rec is not None
         assert rec.syncthing_device_id.startswith("ABCDEF1")
         assert rec.sources == ["syncthing-shared"]
@@ -383,8 +383,8 @@ class TestPeerRegistryResolve:
             home,
             {
                 "peers": {
-                    "opus@casey.douno": {
-                        "fqid": "opus@casey.douno",
+                    "opus@alex.douno": {
+                        "fqid": "opus@alex.douno",
                         "pgp_fingerprint": "AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555",
                         "syncthing_device_id": "DEV-ST",
                     }
@@ -399,12 +399,12 @@ class TestPeerRegistryResolve:
 
         ts = TailscaleBackend(status_runner=lambda: TS_STATUS)
         reg = PeerRegistry(backends=[SyncthingSharedBackend(), ts])
-        rec = reg.resolve("opus@casey.douno")
+        rec = reg.resolve("opus@alex.douno")
         assert rec is not None
         # device id from syncthing-shared (first backend)
         assert rec.syncthing_device_id == "DEV-ST"
         # tailscale hint merged in
-        assert rec.tailscale["node"] == "skcomms-opus-casey"
+        assert rec.tailscale["node"] == "skcomms-opus-alex"
         assert rec.sources == ["syncthing-shared", "tailscale"]
 
     def test_order_is_respected(self, home):
@@ -414,8 +414,8 @@ class TestPeerRegistryResolve:
             home,
             {
                 "peers": {
-                    "opus@casey.douno": {
-                        "fqid": "opus@casey.douno",
+                    "opus@alex.douno": {
+                        "fqid": "opus@alex.douno",
                         "syncthing_device_id": "DEV-FROM-SYNCTHING",
                     }
                 }
@@ -429,8 +429,8 @@ class TestPeerRegistryResolve:
 
         https_payload = {
             "peers": {
-                "opus@casey.douno": {
-                    "fqid": "opus@casey.douno",
+                "opus@alex.douno": {
+                    "fqid": "opus@alex.douno",
                     "syncthing_device_id": "DEV-FROM-HTTPS",
                 }
             }
@@ -441,7 +441,7 @@ class TestPeerRegistryResolve:
             fetcher=lambda url: json.dumps(https_payload),
         )
         reg = PeerRegistry(backends=[SyncthingSharedBackend(), https])
-        rec = reg.resolve("opus@casey.douno")
+        rec = reg.resolve("opus@alex.douno")
         assert rec.syncthing_device_id == "DEV-FROM-SYNCTHING"
 
     def test_list_merges_all_backends(self, home):
@@ -450,7 +450,7 @@ class TestPeerRegistryResolve:
 
         reg = PeerRegistry(backends=[SyncthingSharedBackend()])
         fqids = {r.fqid for r in reg.list()}
-        assert fqids == {"opus@casey.douno", "jarvis@chef.skworld.io"}
+        assert fqids == {"opus@alex.douno", "jarvis@chef.skworld.io"}
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +466,7 @@ class TestPeerRegistryFromConfig:
         reg = PeerRegistry.from_config()
         # only syncthing-shared enabled by default
         assert [b.name for b in reg.backends] == ["syncthing-shared"]
-        rec = reg.resolve("opus@casey.douno")
+        rec = reg.resolve("opus@alex.douno")
         assert rec is not None
         assert rec.syncthing_device_id.startswith("ABCDEF1")
 
